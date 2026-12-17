@@ -29,4 +29,6 @@ const ZS_PAUSE_ONLY = [
   'zillow.com', 'robinhood.com', 'coinbase.com',
 ];
 const ZS_PAUSE_SITES = [...ZS_SITES, ...ZS_PAUSE_ONLY];
-const ZS_DEFAULTS = { pause: true, feed: true, algo: true, gray: true, seconds: 10, sites: ZS_SITES, pauseSites: ZS_PAUSE_SITES };
+// Everything is on by default; `off` maps a site to the features turned off for it, e.g. { 'x.com': ['pause'] }.
+// `blocked` is opt-in: sites listed there are replaced by a blank page.
+const ZS_DEFAULTS = { seconds: 10, off: {}, blocked: [] };

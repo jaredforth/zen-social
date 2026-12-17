@@ -1,22 +1,34 @@
-const FEATURES = { pause: 'pause', feed: 'hide feeds', algo: 'hide recommendations', gray: 'grayscale' };
+const FEATURES = { pause: 'pause', gray: 'gray', feed: 'feeds', algo: 'recs', block: 'block' };
 const $ = (id) => document.getElementById(id);
 
-const box = (parent, checked, text, onchange) => {
-  const label = document.createElement('label');
-  label.append(Object.assign(document.createElement('input'), { type: 'checkbox', checked, onchange }), ' ' + text);
-  parent.append(label);
-};
-
 chrome.storage.sync.get(ZS_DEFAULTS, (s) => {
-  for (const [k, text] of Object.entries(FEATURES)) {
-    box($('features'), s[k], text, (e) => chrome.storage.sync.set({ [k]: e.target.checked }));
-  }
-  for (const [key, all] of [['sites', ZS_SITES], ['pauseSites', ZS_PAUSE_SITES]]) {
-    for (const d of all) {
-      box($(key), s[key].includes(d), d, (e) => {
-        s[key] = e.target.checked ? [...s[key], d] : s[key].filter((x) => x !== d);
-        chrome.storage.sync.set({ [key]: s[key] });
-      });
+  for (const d of ZS_PAUSE_SITES) {
+    const tr = $('rows').insertRow();
+    tr.insertCell().textContent = d;
+    for (const f of Object.keys(FEATURES)) {
+      const td = tr.insertCell();
+      // feed/algo hiding only exists on social sites; feed also skips chat apps.
+      if ((f === 'feed' || f === 'algo') && (!ZS_SITES.includes(d) || (f === 'feed' && ZS_CHAT.includes(d)))) continue;
+      if (f === 'block') {
+        td.append(Object.assign(document.createElement('input'), {
+          type: 'checkbox',
+          checked: s.blocked.includes(d),
+          onchange: (e) => {
+            s.blocked = e.target.checked ? [...s.blocked, d] : s.blocked.filter((x) => x !== d);
+            chrome.storage.sync.set({ blocked: s.blocked });
+          },
+        }));
+        continue;
+      }
+      td.append(Object.assign(document.createElement('input'), {
+        type: 'checkbox',
+        checked: !(s.off[d] || []).includes(f),
+        onchange: (e) => {
+          const cur = (s.off[d] || []).filter((x) => x !== f);
+          s.off[d] = e.target.checked ? cur : [...cur, f];
+          chrome.storage.sync.set({ off: s.off });
+        },
+      }));
     }
   }
   $('seconds').value = s.seconds;

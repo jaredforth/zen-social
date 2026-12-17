@@ -12,17 +12,29 @@ mark();
 setInterval(mark, 300);
 
 // CSS features are on until listed in data-zs-off, so enabled ones never flash in late.
+const site = ZS_PAUSE_SITES.find((d) => here([d]));
 const apply = (s) => {
-  // gray follows the pause list (every distracting site); feed/algo follow the social list.
-  const list = { gray: s.pauseSites, feed: s.sites, algo: s.sites };
-  root.dataset.zsOff = Object.keys(list).filter((f) => !s[f] || !here(list[f])).join(' ');
+  // feed/algo only exist on social sites; everything else comes from the per-site `off` list.
+  const social = ZS_SITES.includes(site);
+  const off = s.off[site] || [];
+  root.dataset.zsOff = ['gray', 'feed', 'algo'].filter((f) => off.includes(f) || (f !== 'gray' && !social)).join(' ');
 };
 
 chrome.storage.sync.get(ZS_DEFAULTS, (s) => {
+  if (s.blocked.includes(site)) return block();
   apply(s);
-  if (s.pause && here(s.pauseSites)) pause(s.seconds);
+  if (!(s.off[site] || []).includes('pause')) pause(s.seconds);
 });
-chrome.storage.onChanged.addListener(() => chrome.storage.sync.get(ZS_DEFAULTS, apply));
+// Newly blocked while open (e.g. over the pause screen): reload so the block page takes over cleanly.
+chrome.storage.onChanged.addListener(() => chrome.storage.sync.get(ZS_DEFAULTS, (s) => (s.blocked.includes(site) ? location.reload() : apply(s))));
+
+// Block: stop loading and replace the page.
+function block() {
+  window.stop();
+  const b = Object.assign(document.createElement('body'), { textContent: 'blocked.' });
+  b.style.cssText = 'margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font:300 28px -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif';
+  root.replaceChildren(b);
+}
 
 // Pause: once per tab per site, make the user wait before continuing.
 function pause(seconds) {

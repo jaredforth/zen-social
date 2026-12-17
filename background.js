@@ -3,17 +3,19 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg === 'close') chrome.tabs.remove(sender.tab.id);
 });
 
-// Saved site lists override defaults, so on install/update add defaults not seen before.
-// `seen` remembers past defaults, so a site the user unchecked stays unchecked.
+// One-time migration from the old global toggles + site lists to per-site `off`.
 importScripts('settings.js');
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.sync.get(['sites', 'pauseSites', 'seen'], (s) => {
-    const seen = s.seen || [];
-    const out = { seen: ZS_PAUSE_SITES };
-    for (const [key, all] of [['sites', ZS_SITES], ['pauseSites', ZS_PAUSE_SITES]]) {
-      if (s[key]) out[key] = [...new Set([...s[key], ...all.filter((d) => !seen.includes(d))])];
+  chrome.storage.sync.get(null, (s) => {
+    if (s.off || !('sites' in s || 'pauseSites' in s || 'pause' in s)) return;
+    const on = (g, list, d) => s[g] !== false && (!list || list.includes(d));
+    const off = {};
+    for (const d of ZS_PAUSE_SITES) {
+      const f = ['pause', 'gray'].filter((g) => !on(g, s.pauseSites, d)).concat(['feed', 'algo'].filter((g) => !on(g, s.sites, d)));
+      if (f.length) off[d] = f;
     }
-    chrome.storage.sync.set(out);
+    chrome.storage.sync.remove(['sites', 'pauseSites', 'seen', 'pause', 'feed', 'algo', 'gray']);
+    chrome.storage.sync.set({ off });
   });
 });
 

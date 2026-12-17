@@ -18,11 +18,11 @@ Load: `chrome://extensions` → Developer mode → Load unpacked → this folder
   node -e 'const fs=require("fs");eval(fs.readFileSync("settings.js","utf8").replace(/const /g,"var "));const m=JSON.parse(fs.readFileSync("manifest.json"));const p=d=>`*://*.${d}/*`;m.content_scripts[0].matches=ZS_SITES.map(p);m.content_scripts[1].matches=ZS_PAUSE_ONLY.map(p);fs.writeFileSync("manifest.json",JSON.stringify(m,null,2)+"\n")'
   ```
 - **`ZS_SITES` and `ZS_PAUSE_ONLY` must not overlap.** Overlap injects `content.js` twice and it crashes on `const` redeclare.
-- Every site gets `gray.css` (grayscale follows `pauseSites`). Only `ZS_SITES` (social) gets `content.css` (feed/algo hiding).
+- Every site gets `gray.css` (grayscale is per site). Only `ZS_SITES` (social) gets `content.css` (feed/algo hiding).
 - `ZS_CHAT` sites skip feed hiding (feed CSS hides `main`, which is the chat).
 - CSS features are on by default and turned off via `html[data-zs-off~="gray|feed|algo"]`, so enabled features never flash in late. Keep new CSS rules gated the same way.
 - Feed pages are set by `isFeed()` in `content.js` → `html[data-zs-feed]`.
-- Saved `sites`/`pauseSites` in `chrome.storage.sync` override defaults, so new default sites don't reach existing installs.
+- Settings are `chrome.storage.sync` `off`: `{ domain: [features turned off] }`, features `pause|gray|feed|algo`. Empty means all on, so new default sites and features reach existing installs. `blocked` is an opt-in list of domains replaced by a blank page. `background.js` migrates the old `sites`/`pauseSites` lists once.
 
 ## Design
 
